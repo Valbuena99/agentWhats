@@ -58,6 +58,7 @@ export async function crearCitaCalendar({ calendarId, nombreCliente, telefono, m
     return { ok: false, mensaje: 'Google Calendar no está configurado.' };
   }
 
+  try { await calendar.calendarList.insert({ requestBody: { id: calendarId } }); } catch {}
   const inicio = new Date(`${fechaIso}T${horaInicio}:00-05:00`);
   const fin = new Date(inicio.getTime() + duracionMin * 60 * 1000);
 
