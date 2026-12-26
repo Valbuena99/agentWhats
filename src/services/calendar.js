@@ -2,10 +2,14 @@ import { google } from 'googleapis';
 import fs from 'fs';
 
 function obtenerClienteCalendar() {
-  const credPath = process.env.GOOGLE_CREDENTIALS_PATH || './google-credentials.json';
-  if (!fs.existsSync(credPath)) return null;
-
-  const creds = JSON.parse(fs.readFileSync(credPath, 'utf8'));
+  let creds = null;
+  if (process.env.GOOGLE_CREDENTIALS_JSON) {
+    creds = JSON.parse(process.env.GOOGLE_CREDENTIALS_JSON);
+  } else {
+    const credPath = process.env.GOOGLE_CREDENTIALS_PATH || './google-credentials.json';
+    if (!fs.existsSync(credPath)) return null;
+    creds = JSON.parse(fs.readFileSync(credPath, 'utf8'));
+  }
   const auth = new google.auth.JWT({
     email: creds.client_email,
     key: creds.private_key,
