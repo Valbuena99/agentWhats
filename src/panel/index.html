@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Maestro · AgenteWhats NexIA</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #020617; color: #f1f5f9; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 1.5rem; }
+    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem; }
+    h1, h2, h3 { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.85rem; }
+    input, textarea, select { width: 100%; box-sizing: border-box; background: #020617; border: 1px solid #334155; color: #f1f5f9; padding: 0.6rem 0.75rem; border-radius: 8px; font-family: inherit; }
+    label { display: block; font-size: 0.82rem; color: #94a3b8; margin-bottom: 0.3rem; font-weight: 600; }
+    button { background: #4f46e5; color: #fff; border: none; padding: 0.65rem 1.1rem; border-radius: 999px; font-weight: 700; cursor: pointer; }
+    button.sec { background: transparent; border: 1px solid #334155; }
+    button.ok { background: #10b981; }
+    button.warn { background: #ef4444; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 0.7rem; border-bottom: 1px solid #1e293b; }
+    .chatBox { height: 280px; overflow-y: auto; background: #020617; border: 1px solid #334155; border-radius: 12px; padding: 1rem; display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 0.75rem; }
+    .msg { max-width: 78%; padding: 0.65rem 0.9rem; border-radius: 12px; font-size: 0.9rem; white-space: pre-wrap; line-height: 1.4; }
+    .user { align-self: flex-end; background: #4f46e5; }
+    .bot { align-self: flex-start; background: #1e293b; border: 1px solid #334155; }
+    .badge { padding: 0.25rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .on { background: rgba(16,185,129,0.18); color: #10b981; }
+    .off { background: rgba(239,68,68,0.18); color: #ef4444; }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="loginView" style="max-width:360px; margin-top:4rem; text-align:center;">
+    <div class="card">
+      <h2>⚡ Panel Maestro NexIA</h2>
+      <p style="color:#94a3b8; font-size:0.88rem;">Control de Agentes WhatsApp & Google Calendar</p>
+      <input id="pinInput" type="password" placeholder="PIN Maestro" style="margin:1rem 0; text-align:center;" />
+      <button onclick="entrar()">Entrar</button>
+      <p id="loginErr" style="color:#ef4444; font-size:0.85rem;"></p>
+    </div>
+  </div>
+
+  <div class="wrap" id="appView" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+      <div>
+        <h1 style="margin:0;">⚡ AgenteWhats · Panel Maestro</h1>
+        <p style="color:#94a3b8; margin:0.25rem 0 0;">Administra clientes, prompts de Claude y agendas de Google Calendar.</p>
+      </div>
+      <button class="sec" onclick="cargarTodo()">Actualizar datos</button>
+    </div>
+
+    <div class="card">
+      <h3>Negocios Conectados (Control de Bot y Calendar)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Negocio</th>
+              <th>Google Calendar ID</th>
+              <th>Agenda IA</th>
+              <th>Bot Activo</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tablaNegocios"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));">
+      <div class="card">
+        <h3>Crear / Editar Negocio</h3>
+        <div class="grid">
+          <div><label>Nombre Negocio</label><input id="fNombre" placeholder="Ej: Clínica Sonrisa" /></div>
+          <div><label>Slug URL</label><input id="fSlug" placeholder="clinica-sonrisa" /></div>
+          <div><label>Meta Phone Number ID</label><input id="fPhoneId" value="TEST_PHONE_ID_02" /></div>
+          <div><label>Meta Token</label><input id="fToken" value="TEST_TOKEN" /></div>
+          <div><label>Correo Google Calendar</label><input id="fCalId" placeholder="clinica@gmail.com" /></div>
+          <div><label>Duración cita (min)</label><input id="fDuracion" type="number" value="30" /></div>
+        </div>
+        <div style="margin-top:0.75rem;"><label>Enlace Catálogo PDF (opcional)</label><input id="fCatalogo" placeholder="https://..." /></div>
+        <div style="margin-top:0.75rem;"><label>System Prompt (Instrucciones para Claude)</label><textarea id="fPrompt" rows="4" placeholder="Eres el asistente de..."></textarea></div>
+        <div style="margin-top:0.9rem; display:flex; gap:0.5rem;">
+          <button onclick="guardarNegocio()">Guardar Negocio</button>
+          <button class="sec" onclick="limpiarForm()">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>💬 Simulador de Chat en Vivo (Modo Prueba Gratis)</h3>
+        <div class="grid" style="margin-bottom:0.75rem;">
+          <div><label>Negocio a probar</label><select id="simSlug"></select></div>
+          <div><label>Teléfono simulado</label><input id="simTel" value="573222878324" /></div>
+        </div>
+        <div class="chatBox" id="chatBox"></div>
+        <div style="display:flex; gap:0.5rem;">
+          <input id="simMsg" placeholder="Escribe un mensaje como cliente..." onkeydown="if(event.key==='Enter') enviarSim()" />
+          <button onclick="enviarSim()">Enviar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📅 Últimas Citas Agendadas por el Bot</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Negocio</th><th>Cliente</th><th>WhatsApp</th><th>Motivo</th><th>Fecha y Hora</th></tr></thead>
+          <tbody id="tablaCitas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let PIN = '';
+    let NEGOCIOS = [];
+
+    async function entrar() {
+      PIN = document.getElementById('pinInput').value.trim();
+      const res = await fetch('/api/admin/negocios', { headers: { 'x-admin-pin': PIN } });
+      if (!res.ok) {
+        document.getElementById('loginErr').textContent = 'PIN maestro incorrecto';
+        return;
+      }
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('appView').style.display = 'block';
+      cargarTodo();
+    }
+
+    async function cargarTodo() {
+      const [resNeg, resCit] = await Promise.all([
+        fetch('/api/admin/negocios', { headers: { 'x-admin-pin': PIN } }),
+        fetch('/api/admin/citas', { headers: { 'x-admin-pin': PIN } })
+      ]);
+      const { negocios = [] } = await resNeg.json();
+      const { citas = [] } = await resCit.json();
+      NEGOCIOS = negocios;
+
+      document.getElementById('tablaNegocios').innerHTML = negocios.map(n => `
+        <tr>
+          <td><strong>${n.nombre_negocio}</strong><br><small style="color:#94a3b8">${n.slug}</small></td>
+          <td>${n.google_calendar_id || '—'}</td>
+          <td>
+            <button class="${n.calendar_enabled ? 'ok' : 'sec'}" onclick="toggleCampo('${n.slug}', 'calendar_enabled', ${!n.calendar_enabled})">
+              ${n.calendar_enabled ? '📅 Calendar ON' : '⏸️ Calendar OFF'}
+            </button>
+          </td>
+          <td>
+            <button class="${n.activo ? 'ok' : 'warn'}" onclick="toggleCampo('${n.slug}', 'activo', ${!n.activo})">
+              ${n.activo ? 'Activo' : 'Pausado'}
+            </button>
+          </td>
+          <td><button class="sec" onclick="editarNeg('${n.slug}')">Editar</button></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('simSlug').innerHTML = negocios.map(n => `<option value="${n.slug}">${n.nombre_negocio}</option>`).join('');
+
+      document.getElementById('tablaCitas').innerHTML = citas.length ? citas.map(c => `
+        <tr>
+          <td>${c.cliente_slug}</td>
+          <td>${c.nombre_cliente || '—'}</td>
+          <td>${c.telefono_usuario}</td>
+          <td>${c.motivo || '—'}</td>
+          <td>${new Date(c.fecha_inicio).toLocaleString('es-CO')}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="5" style="color:#94a3b8">Aún no hay citas registradas.</td></tr>';
+    }
+
+    async function toggleCampo(slug, campo, valor) {
+      await fetch(`/api/admin/negocios/${slug}/toggle`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN },
+        body: JSON.stringify({ campo, valor })
+      });
+      cargarTodo();
+    }
+
+    function editarNeg(slug) {
+      const n = NEGOCIOS.find(x => x.slug === slug);
+      if (!n) return;
+      document.getElementById('fNombre').value = n.nombre_negocio;
+      document.getElementById('fSlug').value = n.slug;
+      document.getElementById('fPhoneId').value = n.wa_phone_id;
+      document.getElementById('fToken').value = n.wa_token;
+      document.getElementById('fCalId').value = n.google_calendar_id || '';
+      document.getElementById('fDuracion').value = n.duracion_cita_min || 30;
+      document.getElementById('fCatalogo').value = n.catalogo_url || '';
+      document.getElementById('fPrompt').value = n.system_prompt || '';
+    }
+
+    function limpiarForm() {
+      ['fNombre','fSlug','fCalId','fCatalogo','fPrompt'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    async function guardarNegocio() {
+      const payload = {
+        nombre_negocio: document.getElementById('fNombre').value.trim(),
+        slug: document.getElementById('fSlug').value.trim(),
+        wa_phone_id: document.getElementById('fPhoneId').value.trim(),
+        wa_token: document.getElementById('fToken').value.trim(),
+        google_calendar_id: document.getElementById('fCalId').value.trim() || null,
+        duracion_cita_min: Number(document.getElementById('fDuracion').value) || 30,
+        catalogo_url: document.getElementById('fCatalogo').value.trim() || null,
+        system_prompt: document.getElementById('fPrompt').value.trim()
+      };
+      if (!payload.nombre_negocio || !payload.slug || !payload.system_prompt) return alert('Completa nombre, slug y system prompt');
+      await fetch('/api/admin/negocios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-admin-pin': PIN },
+        body: JSON.stringify(payload)
+      });
+      limpiarForm();
+      cargarTodo();
+    }
+
+    async function enviarSim() {
+      const input = document.getElementById('simMsg');
+      const mensaje = input.value.trim();
+      if (!mensaje) return;
+      const slug = document.getElementById('simSlug').value;
+      const telefono = document.getElementById('simTel').value;
+      const box = document.getElementById('chatBox');
+
+      box.innerHTML += `<div class="msg user">${mensaje}</div>`;
+      input.value = '';
+      box.scrollTop = box.scrollHeight;
+
+      const res = await fetch('/api/simular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, telefono, mensaje })
+      });
+      const data = await res.json();
+      box.innerHTML += `<div class="msg bot">${data.respuesta || data.error}</div>`;
+      box.scrollTop = box.scrollHeight;
+      cargarTodo();
+    }
+  </script>
+</body>
+</html>
