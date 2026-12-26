@@ -82,7 +82,8 @@ apiRouter.post('/simular', async (req, res) => {
 
 function verificarAdmin(req, res, next) {
   const pin = req.headers['x-admin-pin'];
-  if (!pin || pin !== (process.env.ADMIN_PIN || 'Matalis12')) {
+  const expectedPin = (process.env.ADMIN_PIN || 'Matalis12').trim();
+  if (!pin || pin.trim() !== expectedPin) {
     return res.status(401).json({ error: 'PIN maestro incorrecto' });
   }
   next();

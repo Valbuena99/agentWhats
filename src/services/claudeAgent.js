@@ -66,6 +66,32 @@ export async function procesarMensajeCliente({ negocio, telefonoUsuario, mensaje
     const estadoCal = negocio.calendar_enabled
       ? `✅ Agenda activa (${negocio.google_calendar_id || 'sin correo asignado'})`
       : '⏸️ Agenda desactivada desde Panel Maestro';
+    if (mensajeTexto.toLowerCase().includes("agendar") && negocio.calendar_enabled && negocio.google_calendar_id) {
+      const manana = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+      const cita = await crearCitaCalendar({
+        calendarId: negocio.google_calendar_id,
+        nombreCliente: "Cliente Demo",
+        telefono: telefonoUsuario,
+        motivo: "Cita de prueba desde Simulador",
+        fechaIso: manana,
+        horaInicio: "10:00",
+        duracionMin: negocio.duracion_cita_min ?? 30
+      });
+      if (cita.ok) {
+        await supabase.from("citas_bot").insert({
+          cliente_slug: negocio.slug,
+          telefono_usuario: telefonoUsuario,
+          nombre_cliente: "Cliente Demo",
+          fecha_inicio: cita.inicioIso,
+          fecha_fin: cita.finIso,
+          motivo: "Cita de prueba desde Simulador",
+          google_event_id: cita.eventId
+        });
+        const okMsg = "✅ [Prueba Calendar Real] ¡Cita agendada para mañana (" + manana + ") a las 10:00 AM en " + negocio.google_calendar_id + "!";
+        await guardarMensaje(negocio.slug, telefonoUsuario, "assistant", okMsg);
+        return okMsg;
+      }
+    }
     const respuestaDemo = `[Muestra Gratis - Sin gastar saldo Claude]\nHola, soy el asistente de *${negocio.nombre_negocio}*.\nRecibí tu mensaje: "${mensajeTexto}".\nEstado de agenda: ${estadoCal}.\n(Cuando agregues tu ANTHROPIC_API_KEY en .env, responderé con IA real y agendaré en Google Calendar).`;
     await guardarMensaje(negocio.slug, telefonoUsuario, 'assistant', respuestaDemo);
     return respuestaDemo;

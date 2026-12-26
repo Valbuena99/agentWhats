@@ -5,9 +5,11 @@ function obtenerClienteCalendar() {
   const credPath = process.env.GOOGLE_CREDENTIALS_PATH || './google-credentials.json';
   if (!fs.existsSync(credPath)) return null;
 
-  const auth = new google.auth.GoogleAuth({
-    keyFile: credPath,
-    scopes: ['https://googleapis.com'],
+  const creds = JSON.parse(fs.readFileSync(credPath, 'utf8'));
+  const auth = new google.auth.JWT({
+    email: creds.client_email,
+    key: creds.private_key,
+    scopes: ["https://www.googleapis.com/auth/calendar"],
   });
   return google.calendar({ version: 'v3', auth });
 }
